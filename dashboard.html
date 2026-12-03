@@ -7,6 +7,7 @@
 <div class="bar"><a href="/market">Market screen</a><button id="apple">Apple demo</button><label class="upload">Open snapshot<input id="upload" type="file" accept=".json"></label><form id="lookup"><input id="cik" aria-label="SEC CIK" placeholder="SEC CIK" pattern="[0-9]{1,10}" required><button>Load filing</button></form></div>
 <div id="message" role="status"></div><article id="content" hidden>
 <div class="eyebrow" id="year"></div><h1 id="issuer"></h1><span class="signal" id="signal"></span><p><span id="basis"></span> <a id="filing" target="_blank" rel="noopener">View filing ↗</a></p>
+<section class="bridge"><h2 id="position"></h2><p id="reason"></p><p id="risk"></p></section>
 <h2>Financial evidence</h2><div class="scroll"><table id="figures"></table></div>
 <section class="bridge"><h2>Cash flow bridge</h2><p id="bridge"></p></section>
 <h2>Investment model</h2><div class="actions"><button id="excel">Download Excel model</button><span>Five-year forecast, forward P/E valuation and printable proposal.</span></div>
@@ -21,6 +22,10 @@ async function api(path,data){
 function show(result){
  currentReview=null; snapshot=result.snapshot;const item=result.case;
  for(const id of ['issuer','signal','basis','bridge'])el(id).textContent=item[id];
+ const call=item.rating;
+ el('position').textContent=call.position+' · '+call.strength.toFixed(1)+'/100';
+ el('reason').textContent=call.basis+' as of '+call.as_of+'. '+call.evidence.join(' ');
+ el('risk').textContent=call.risk;
  el('year').textContent='Annual filing / FY '+item.year;el('filing').href=item.filing;el('filing').hidden=!item.filing;
  el('figures').innerHTML=item.table;el('memo').innerHTML=item.memo;el('details').hidden=!item.memo;el('details').open=false;
  el('memoTitle').textContent='Saved Apple review';el('content').hidden=false;el('reviewStatus').textContent='';
@@ -40,7 +45,7 @@ el('excel').onclick=()=>action(async()=>{
  const header=response.headers.get('Content-Disposition')||'';
  link.download=(header.match(/filename="([^"]+)"/)||[])[1]||'investment-model.xlsx';
  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
- el('message').textContent='Excel model downloaded. Open Inputs to set the target forward P/E.';
+ el('message').textContent='Excel model downloaded. Open Proposal to read the recommendation.';
 });
 el('run').onclick=()=>action(async()=>{el('reviewStatus').textContent='Claude is reviewing the filing. This may take several minutes.';try{const result=await api('/memo',snapshot);currentReview=result.review;el('memo').innerHTML=result.memo;el('memoTitle').textContent='New Claude review';el('details').hidden=false;el('details').open=true;el('reviewStatus').textContent='Review complete.'}catch(e){el('reviewStatus').textContent='Review could not finish: '+e.message}});
 const symbol=new URLSearchParams(location.search).get('ticker');

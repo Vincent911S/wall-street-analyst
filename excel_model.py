@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from analyst import ROOT, packet
+from ratings import proposal_rating
 
 YEARS = 5
 APPLE_PATH = ROOT / "examples/apple.json"
@@ -216,8 +217,8 @@ def assumptions(data):
             shares = real(market.get("diluted_shares_millions"))
             if shares is not None and shares > 0:
                 a.update(shares=shares, shares_date=day(end),
-                         shares_source=f"{label}: Diluted Average Shares (weighted average for the fiscal year). {yahoo}")
-                a["sources"].append(("Diluted average shares", f"{shares:,.3f} million", end, label, yahoo))
+                         shares_source=f"{label}. {clean(str(market.get('diluted_share_basis') or 'Reported diluted average shares'), 220)}. {yahoo}")
+                a["sources"].append(("Diluted average shares", f"{shares:,.3f} million", end, a["shares_source"], yahoo))
             elif market.get("diluted_shares_millions") is not None:
                 a["notes"].append("Share count left blank: market_inputs value was not a positive number.")
             rate = real(market.get("effective_tax_rate"))
@@ -786,10 +787,11 @@ def build(data, memo=None, a=None, exported=None):
     pr.set_row(1, 45)
     text(pr, "A4", "Recommendation", fmt(bold=True, font_size=14))
     pr.merge_range("B4:C4", "", rec_fmt)
-    fx("Proposal", "B4", "=Recommendation", r["recommendation"], rec_fmt)
-    text(pr, "E4", "Gates passing", label)
-    fx("Proposal", "F4", "=Valuation!B29", r["passed"], c_bool)
-    text(pr, "G4", f"of {len(GATES)}")
+    call = proposal_rating(data)
+    text(pr, "B4", call["position"], rec_fmt)
+    text(pr, "E4", "Strength", label)
+    pr.write_number("F4", call["strength"], c_num)
+    text(pr, "G4", "/ 100")
     pr.set_row(3, 30)
     metrics = [
         ("A6", "Share price", "B6", "=Valuation!B6", r["price"], c_usd),
@@ -825,14 +827,18 @@ def build(data, memo=None, a=None, exported=None):
     text(pr, "A18", evidence, wrap)
     pr.set_row(17, 32)
     for row, heading in [(20, "Investment thesis"), (24, "Catalysts"), (28, "Risks")]:
-        text(pr, f"A{row}", heading + " (analyst input, edit the box below)", section)
+        text(pr, f"A{row}", heading + " (editable)", section)
         for c in "BCDEFG":
             pr.write_blank(f"{c}{row}", None, section)
         pr.merge_range(f"A{row + 1}:G{row + 2}", "", box)
+        draft = {20: call["basis"] + " as of " + str(call["as_of"]) + ". " + " ".join(call["evidence"]),
+                 24: "Next earnings release: compare actual results with the projections and reassess the thesis.",
+                 28: call["risk"]}[row]
+        pr.write_string(f"A{row + 1}", draft, box)
         pr.set_row(row, 38)
         pr.set_row(row + 1, 38)
     pr.merge_range("A33:G33", "", note)
-    text(pr, "A33", TIMING, note)
+    text(pr, "A33", "The dated recommendation summarizes observed evidence. Its strength measures agreement, not probability. The editable forward P/E scenario is shown separately on Valuation.", note)
     pr.set_row(32, 58)
     pr.merge_range("A34:G34", "", note)
     text(pr, "A34", ONE_WAY + f" Exported {exported:%Y-%m-%d %H:%M} UTC.", note)

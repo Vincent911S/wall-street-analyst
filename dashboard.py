@@ -11,6 +11,7 @@ from subprocess import TimeoutExpired
 from urllib.parse import urlsplit
 
 from analyst import ROOT, from_sec, packet, research
+from ratings import proposal_rating
 from screen import classify
 import market
 import excel_model
@@ -48,7 +49,7 @@ def case(data):
     signal = classify(data).strip("|").split("|")[-1].strip()
     filing = data["filing"]
     url = urlsplit(filing)
-    return {"issuer": data["issuer"], "basis": data["basis"], "signal": signal,
+    return {"rating": proposal_rating(data), "issuer": data["issuer"], "basis": data["basis"], "signal": signal,
             "filing": filing if url.scheme == "https" and url.hostname else "",
             "table": "".join(table), "year": data["years"][-1]["end"][:4],
             "bridge": brief.split("## Cash flow bridge\n\n")[1].split("\n\n")[0],
@@ -126,7 +127,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not BUSY.acquire(blocking=False):
                     return self.send(json.dumps({"error": "A review is already running."}), status=409)
                 try:
-                    review = research(packet(payload))
+                    call = proposal_rating(payload)
+                    evidence = packet(payload) + "\n\nDated model recommendation to review: " + json.dumps(call)
+                    review = research(evidence)
                     result = {"memo": notes(review), "review": review}
                 finally:
                     BUSY.release()

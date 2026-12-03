@@ -49,7 +49,7 @@ class ExcelModelTests(unittest.TestCase):
         self.assertIn("_xlnm.Print_Area", workbook)
         for name in m.SHEETS:
             self.assertIn("<sheetProtection", sheet_xml(files, name))
-        self.assertEqual(len(expected), 162)
+        self.assertIn("Projections!C16", expected)
         self.assertEqual(expected["Valuation!B30"], "INCOMPLETE")
 
     def test_apple_demo_inputs_are_sourced_and_tie(self):

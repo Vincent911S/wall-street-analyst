@@ -10,6 +10,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
+from ratings import market_rating
 
 CACHE = Path.home() / "Library/Caches/wall-street-analyst/latest-market.json"
 EXCHANGES = ("NYQ", "NMS", "NGM", "NCM", "ASE")
@@ -30,16 +31,14 @@ def evaluate(row):
     if row.get("currency") != "USD" or price is None or price < 5 or not avg or price * avg < 5_000_000:
         return None
     rvol = volume / avg if volume is not None else None
-    signals = []
-    if change is not None and change >= 2 and rvol is not None and rvol >= 1.5:
-        signals.append("Momentum + volume")
-    if pe and forward and 0 < forward <= 20 and forward < pe and high and price >= .85 * high:
-        signals.append("Lower forward P/E near high")
-    if not signals:
+    stamp = numeric(row.get("regularMarketTime"))
+    as_of = datetime.fromtimestamp(stamp, ZoneInfo("America/New_York")).date().isoformat() if stamp else None
+    call = market_rating(row, as_of)
+    if call["aligned"] < 2 or call["strength"] < 45 or not as_of:
         return None
     return {"symbol": row["symbol"], "name": row.get("shortName") or row["symbol"],
             "price": price, "change_pct": change, "relative_volume": rvol,
-            "trailing_pe": pe, "forward_pe": forward, "signals": signals,
+            "trailing_pe": pe, "forward_pe": forward, "rating": call,
             "quote_time": row.get("regularMarketTime"), "exchange": row.get("exchange"),
             "url": "https://finance.yahoo.com/quote/" + quote(row["symbol"], safe="") + "/"}
 
@@ -89,8 +88,8 @@ def scan(provider, pause=time.sleep, exchanges=EXCHANGES):
     session = max(counts, key=lambda day: (counts[day], day)) if counts else None
     session_rows = [quotes[sym] for sym, day in dates.items() if day == session]
     matching = [result for row in session_rows if (result := evaluate(row))]
-    matching.sort(key=lambda x: (-len(x["signals"]), -(x["relative_volume"] or 0), x["symbol"]))
-    return {"scanned_at": datetime.now(timezone.utc).isoformat(), "source": "Yahoo Finance / yfinance",
+    matching.sort(key=lambda x: (-x["rating"]["strength"], -x["rating"]["aligned"], x["symbol"]))
+    return {"rating_version": 1, "scanned_at": datetime.now(timezone.utc).isoformat(), "source": "Yahoo Finance / yfinance",
             "scope": "Yahoo equity listings across the selected US exchange codes",
             "requested_exchanges": list(exchanges),
             "complete": len(segments) == len(exchanges) and all(not s["error"] for s in segments),
@@ -156,13 +155,32 @@ def filing_snapshot(symbol):
         except (TypeError, ValueError):
             return None
     pretax, tax, shares = line("Pretax Income"), line("Tax Provision"), line("Diluted Average Shares")
+    share_basis = "Reported diluted average shares"
+    if shares is None:
+        diluted_income = line("Diluted NI Availto Com Stockholders")
+        diluted_eps = line("Diluted EPS")
+        if diluted_income is not None and diluted_eps and diluted_income / diluted_eps > 0:
+            shares = diluted_income / diluted_eps
+            share_basis = "Estimated from diluted earnings available to common shareholders divided by reported diluted EPS (EPS rounding affects precision)"
     data["market_inputs"] = {"ticker": symbol.upper(), "annual_end": years[0]["end"],
         "quote_usd": price if info.get("currency") == "USD" and stamp else None,
         "quote_date": datetime.fromtimestamp(stamp, timezone.utc).date().isoformat() if stamp else None,
         "quote_url": f"https://finance.yahoo.com/quote/{quote(symbol.upper(), safe='')}/",
+        "diluted_share_basis": share_basis,
         "diluted_shares_millions": shares / 1e6 if shares and shares > 0 else None,
         "effective_tax_rate": tax / pretax if tax is not None and pretax and pretax > 0 else None,
         "net_nonoperating_usd_millions": pretax / 1e6 - years[0]["operating_income"] if pretax is not None else None}
+    day = data["market_inputs"]["quote_date"]
+    call = market_rating(info, day) if day else None
+    if CACHE.exists():
+        try:
+            cached = json.loads(CACHE.read_text())
+        except (OSError, ValueError):
+            cached = {}
+        if cached.get("rating_version") == 1 and cached.get("quote_session") == day:
+            call = next((c["rating"] for c in cached["candidates"] if c["symbol"] == symbol.upper()), call)
+    if call and call["position"] != "NO CALL" and call["aligned"] >= 2 and call["strength"] >= 45:
+        data["market_rating"] = call
     packet(data)
     return data
 

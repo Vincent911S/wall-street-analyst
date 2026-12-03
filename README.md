@@ -26,7 +26,7 @@ python3 -m venv .venv
 Click **Download Excel model** for the active company. Each export creates a new editable workbook containing the two annual statements, five projected fiscal years, a forward P/E valuation, a printable proposal and the current Claude memo when available. Re-export to capture a new dashboard snapshot. Excel edits stay in the downloaded copy.
 
 1. On **Inputs**, check the dated quote and share count, then set annual growth, operating margin, net nonoperating income, tax and diluted-share changes. For Yahoo cases, available USD inputs carry their sources. Enter missing values with a source and date.
-2. Enter your **target forward P/E** in Inputs!C23. Check the price implied by FY+1 diluted EPS on **Valuation** and adjust the buy and sell thresholds to your research policy. The implied percentage change excludes dividends and has no assumed realization date.
+2. The **Proposal** already opens with a dated BUY or SELL and its evidence. To run your own valuation scenario, enter your **target forward P/E** in Inputs!C23. Check the price implied by FY+1 diluted EPS on **Valuation** and adjust the buy and sell thresholds to your research policy. The implied percentage change excludes dividends and has no assumed realization date.
 3. Review the five-year EPS path on **Projections**. Write the thesis, catalysts, and risks on **Proposal**, then print that sheet to present your case.
 
 [Download the worked Apple workbook](examples/apple-investment-model.xlsx). The October 31, 2025 price belongs to this historical case. The target multiple starts blank so the analyst can supply a defensible valuation assumption.
@@ -83,7 +83,7 @@ python3 screen.py
 python3 screen.py --cik 320193 --cik 789019
 ```
 
-The screen flags companies with both revenue growth and operating margin expansion, then separates those whose free cash flow declined. Each row shows the fiscal end and links to its filing. Inspect the cash flow bridge for flagged companies. Repeat `--input` to compare saved point-in-time snapshots. The screen retains successful rows and returns a nonzero exit code if a company cannot be processed.
+The offline filing screen flags companies with both revenue growth and operating margin expansion, then separates those whose free cash flow declined. Each row shows the fiscal end and links to its filing. Inspect the cash flow bridge for flagged companies. Repeat `--input` to compare saved point-in-time snapshots. The screen retains successful rows and returns a nonzero exit code if a company cannot be processed.
 
 ## Read the Claude case review
 

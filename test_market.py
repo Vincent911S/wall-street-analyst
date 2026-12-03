@@ -9,7 +9,7 @@ class MarketTests(unittest.TestCase):
                         regularMarketChangePercent=3, fiftyTwoWeekHigh=11, trailingPE=15, forwardPE=12)
 
     def test_signal_filters(self):
-        self.assertEqual(len(evaluate(self.row)["signals"]), 2)
+        self.assertEqual(evaluate(self.row)["rating"]["aligned"], 2)
         self.assertIsNone(evaluate(dict(self.row, currency="JPY")))
         self.assertIsNone(evaluate(dict(self.row, averageDailyVolume3Month=None)))
 
@@ -38,3 +38,19 @@ class MarketTests(unittest.TestCase):
         result = scan(lambda e, o: {"total": len(rows), "quotes": rows}, lambda _: None, ["NMS"])
         self.assertEqual(result["quote_session"], "2026-12-03")
         self.assertEqual(result["session_count"], 1)
+
+    def test_directional_order_and_conflict(self):
+        bull = dict(self.row, symbol="UP", fiftyDayAverage=106, twoHundredDayAverage=100)
+        bear = dict(self.row, symbol="DOWN", regularMarketChangePercent=-6,
+                    fiftyDayAverage=80, twoHundredDayAverage=100, trailingPE=10, forwardPE=20)
+        conflict = dict(bear, symbol="CONFLICT", regularMarketChangePercent=5)
+        rows = [bull, bear, conflict]
+        r = scan(lambda e, o: {"total": 3, "quotes": rows}, lambda _: None, ["NYQ"])
+        self.assertEqual([c["symbol"] for c in r["candidates"]], ["DOWN", "UP"])
+        self.assertEqual([c["rating"]["position"] for c in r["candidates"]], ["SELL", "BUY"])
+        self.assertEqual(r["candidates"][0]["rating"]["strength"], 100)
+
+    def test_optional_valuation_cannot_block_a_scanned_call(self):
+        from ratings import proposal_rating
+        call = evaluate(self.row)["rating"]
+        self.assertEqual(proposal_rating({"market_rating": call}), call)
