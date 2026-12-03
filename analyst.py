@@ -118,7 +118,7 @@ def research(evidence):
     bull = ask("As a fundamental analyst, write the strongest operating thesis and a falsifiable test.", evidence)
     bear = ask("As a risk analyst, challenge the operating thesis. Identify alternative explanations.", evidence, bull)
     memo = ask("As research director, reconcile the two views, flag unsupported claims, "
-               "and name the next filing disclosure to inspect.", evidence, bull + "\n" + bear)
+               "check each causal claim against both legs of the cash flow bridge, distinguish changes in FCF dollars from changes in margin, and name the next filing disclosure to inspect.", evidence, bull + "\n" + bear)
     return f"## Claude research notes\n\n### Fundamental analyst\n\n{bull}\n\n### Risk analyst\n\n{bear}\n\n### Research director\n\n{memo}"
 
 

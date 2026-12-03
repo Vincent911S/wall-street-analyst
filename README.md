@@ -2,7 +2,8 @@
 
 A filing-driven equity research tool built with Python and Claude Code. Start with a company's annual statements, reconcile earnings and cash flow, then run a three-role research review against the same evidence.
 
-**Case study · Apple FY2025**  
+**Case study · Apple FY2025**
+
 Revenue grew 6.4% and operating margin expanded 46 basis points. Free cash flow fell $10.04 billion. Of that decline, $6.77 billion came from lower operating cash flow and $3.27 billion from higher capital spending. A research analyst can then examine the operating cash flow reconciliation and tax disclosures to test whether the decline reflects payment timing or a sustained change in cash generation. [Read the financial brief](examples/apple-brief.md) · [Inspect the 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm)
 
 ## Run the case study
@@ -21,6 +22,8 @@ python3 analyst.py --claude > research-memo.md
 ```
 
 ## Research another company
+
+Live retrieval depends on SEC network access. If EDGAR rejects the request with HTTP 403, use a saved snapshot with `--input`.
 
 Pass a Central Index Key (CIK) to retrieve a company's latest original annual filing from SEC EDGAR. Set the user agent to your own name and contact email.
 
@@ -59,4 +62,4 @@ The screen flags companies with both revenue growth and operating margin expansi
 
 ## Read the Claude case review
 
-The [three-role Apple memo](examples/apple-claude.md) preserves the model's original responses. One issue survives the director's review. The director attributes the FCF margin decline to higher capex without accounting for lower operating cash flow or the change in the revenue denominator. Of the $10.04 billion decline in FCF dollars, lower operating cash flow explains roughly 67% and higher capex roughly 33%. The source packet also cannot establish pricing power. These are examples of why an analyst reviews AI commentary against the underlying model.
+The [three-role Apple memo](examples/apple-claude.md) preserves the model's original responses from the first end-to-end run. The director prompt now explicitly checks both legs of the cash flow bridge. One issue survives the director's review. The director attributes the FCF margin decline to higher capex without accounting for lower operating cash flow or the change in the revenue denominator. Of the $10.04 billion decline in FCF dollars, lower operating cash flow explains roughly 67% and higher capex roughly 33%. The source packet also cannot establish pricing power. These are examples of why an analyst reviews AI commentary against the underlying model.
