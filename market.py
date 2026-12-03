@@ -125,6 +125,23 @@ def filing_snapshot(symbol):
     data = {"issuer": info.get("longName") or symbol.upper(), "years": years[::-1],
             "basis": f"{symbol.upper()} annual statements from Yahoo Finance. USD millions. Verify against the issuer filing.",
             "filing": f"https://finance.yahoo.com/quote/{quote(symbol.upper(), safe='')}/financials/"}
+    # Keep market observations separate from annual financial statements.
+    # Timestamps and FY labels prevent historical cases from appearing current.
+    price = numeric(info.get("regularMarketPrice"))
+    stamp = numeric(info.get("regularMarketTime"))
+    latest = max(d for d in income.columns if d.date().isoformat() == years[0]["end"])
+    def line(key):
+        if key not in income.index:
+            return None
+        return numeric(float(income.at[key, latest]))
+    pretax, tax, shares = line("Pretax Income"), line("Tax Provision"), line("Diluted Average Shares")
+    data["market_inputs"] = {"ticker": symbol.upper(), "annual_end": years[0]["end"],
+        "quote_usd": price if info.get("currency") == "USD" and stamp else None,
+        "quote_date": datetime.fromtimestamp(stamp, timezone.utc).date().isoformat() if stamp else None,
+        "quote_url": f"https://finance.yahoo.com/quote/{quote(symbol.upper(), safe='')}/",
+        "diluted_shares_millions": shares / 1e6 if shares and shares > 0 else None,
+        "effective_tax_rate": tax / pretax if tax is not None and pretax and pretax > 0 else None,
+        "net_nonoperating_usd_millions": pretax / 1e6 - years[0]["operating_income"] if pretax is not None else None}
     packet(data)
     return data
 

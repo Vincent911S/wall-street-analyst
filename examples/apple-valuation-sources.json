@@ -1,0 +1,13 @@
+{
+  "period_end": "2025-09-27",
+  "filing": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+  "filing_location": "Item 8, consolidated statements of operations, page 29. Dollar amounts in millions, share counts in thousands in the filing.",
+  "fy2025_diluted_weighted_average_shares_millions": 15004.697,
+  "fy2025_net_nonoperating_income_usd_millions": -321,
+  "fy2025_income_tax_usd_millions": 20719,
+  "fy2025_pretax_income_usd_millions": 132729,
+  "fy2025_reported_diluted_eps": 7.46,
+  "quote_date": "2025-10-31",
+  "unadjusted_close_usd": 270.37,
+  "quote_source": "https://chartexchange.com/symbol/nasdaq-aapl/historical"
+}
