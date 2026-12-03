@@ -12,7 +12,24 @@ Open **Market screen** on the dashboard to screen US equity listings using Yahoo
 
 ## Open the browser dashboard
 
-Run `python3 dashboard.py` from the project folder. The dashboard opens at `http://127.0.0.1:8765/` on your Mac. Explore the bundled Apple case, open a saved JSON snapshot, or load a filing by CIK using the SEC contact setting below. Expand the saved Apple review or run a fresh three-role memo with your signed-in Claude CLI. Press Control-C in the launch terminal to stop the server.
+For the complete workflow, install the dependencies in the project environment and launch the dashboard.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt -r requirements-market.txt
+.venv/bin/python dashboard.py
+```
+ The dashboard opens at `http://127.0.0.1:8765/` on your Mac. Explore the bundled Apple case, open a saved JSON snapshot, or load a filing by CIK using the SEC contact setting below. Expand the saved Apple review or run a fresh three-role memo with your signed-in Claude CLI. Press Control-C in the launch terminal to stop the server.
+
+## Build an investment proposal in Excel
+
+Click **Download Excel model** for the active company. Each export creates a new editable workbook containing the two annual statements, five projected fiscal years, a forward P/E valuation, a printable proposal and the current Claude memo when available. Re-export to capture a new dashboard snapshot. Excel edits stay in the downloaded copy.
+
+1. On **Inputs**, check the dated quote and share count, then set annual growth, operating margin, net nonoperating income, tax and diluted-share changes. For Yahoo cases, available USD inputs carry their sources. Enter missing values with a source and date.
+2. Enter your **target forward P/E** in Inputs!C23. Check the price implied by FY+1 diluted EPS on **Valuation** and adjust the buy and sell thresholds to your research policy. The implied percentage change excludes dividends and has no assumed realization date.
+3. Review the five-year EPS path on **Projections**. Write the thesis, catalysts, and risks on **Proposal**, then print that sheet to present your case.
+
+[Download the worked Apple workbook](examples/apple-investment-model.xlsx). The October 31, 2025 price belongs to this historical case. The target multiple starts blank so the analyst can supply a defensible valuation assumption.
 
 ## Run the case study
 

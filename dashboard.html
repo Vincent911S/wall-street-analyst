@@ -9,16 +9,17 @@
 <div class="eyebrow" id="year"></div><h1 id="issuer"></h1><span class="signal" id="signal"></span><p><span id="basis"></span> <a id="filing" target="_blank" rel="noopener">View filing ↗</a></p>
 <h2>Financial evidence</h2><div class="scroll"><table id="figures"></table></div>
 <section class="bridge"><h2>Cash flow bridge</h2><p id="bridge"></p></section>
+<h2>Investment model</h2><div class="actions"><button id="excel">Download Excel model</button><span>Five-year forecast, forward P/E valuation and printable proposal.</span></div>
 <h2>Research memo</h2><div class="actions"><button id="run" class="primary">Run Claude review</button><span>Uses three Claude Code requests.</span></div><p role="status" id="reviewStatus"></p><details id="details"><summary id="memoTitle">Saved Apple review</summary><div id="memo"></div></details></article></main>
 <script>
 const el=id=>document.getElementById(id);
-let snapshot;
+let snapshot, currentReview;
 async function api(path,data){
  const response=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Session':'__TOKEN__'},body:JSON.stringify(data)});
  const result=await response.json();if(!response.ok)throw Error(result.error||'Request failed.');return result;
 }
 function show(result){
- snapshot=result.snapshot;const item=result.case;
+ currentReview=null; snapshot=result.snapshot;const item=result.case;
  for(const id of ['issuer','signal','basis','bridge'])el(id).textContent=item[id];
  el('year').textContent='Annual filing / FY '+item.year;el('filing').href=item.filing;el('filing').hidden=!item.filing;
  el('figures').innerHTML=item.table;el('memo').innerHTML=item.memo;el('details').hidden=!item.memo;el('details').open=false;
@@ -31,7 +32,17 @@ async function action(work){
 el('apple').onclick=()=>action(async()=>show(await api('/apple')));
 el('upload').onchange=e=>action(async()=>{const f=e.target.files[0];if(f)show(await api('/case',JSON.parse(await f.text())));e.target.value=''});
 el('lookup').onsubmit=e=>{e.preventDefault();action(async()=>show(await api('/sec',{cik:el('cik').value.trim()})))};
-el('run').onclick=()=>action(async()=>{el('reviewStatus').textContent='Claude is reviewing the filing. This may take several minutes.';try{const result=await api('/memo',snapshot);el('memo').innerHTML=result.memo;el('memoTitle').textContent='New Claude review';el('details').hidden=false;el('details').open=true;el('reviewStatus').textContent='Review complete.'}catch(e){el('reviewStatus').textContent='Review could not finish: '+e.message}});
+el('excel').onclick=()=>action(async()=>{
+ const response=await fetch('/excel',{method:'POST',headers:{'Content-Type':'application/json','X-Session':'__TOKEN__'},body:JSON.stringify({snapshot,memo:currentReview})});
+ if(!response.ok){const failure=await response.json();throw Error(failure.error||'Excel export failed.')}
+ const file=await response.blob(),url=URL.createObjectURL(file);
+ const link=document.createElement('a');link.href=url;
+ const header=response.headers.get('Content-Disposition')||'';
+ link.download=(header.match(/filename="([^"]+)"/)||[])[1]||'investment-model.xlsx';
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ el('message').textContent='Excel model downloaded. Open Inputs to set the target forward P/E.';
+});
+el('run').onclick=()=>action(async()=>{el('reviewStatus').textContent='Claude is reviewing the filing. This may take several minutes.';try{const result=await api('/memo',snapshot);currentReview=result.review;el('memo').innerHTML=result.memo;el('memoTitle').textContent='New Claude review';el('details').hidden=false;el('details').open=true;el('reviewStatus').textContent='Review complete.'}catch(e){el('reviewStatus').textContent='Review could not finish: '+e.message}});
 const symbol=new URLSearchParams(location.search).get('ticker');
 if(symbol)action(async()=>show(await api('/market/company',{symbol})));else el('apple').click();
 </script></html>

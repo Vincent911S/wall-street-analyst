@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from analyst import ROOT, from_sec, packet, research
 from screen import classify
 import market
+import excel_model
 
 SCAN_BUSY = threading.Lock()
 
@@ -87,6 +88,28 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 200000:
                 raise ValueError("Choose a snapshot under 200 KB.")
             payload = json.loads(self.rfile.read(length))
+            if self.path == "/excel":
+                if not isinstance(payload, dict) or "snapshot" not in payload:
+                    raise ValueError("Choose a company snapshot before exporting.")
+                data = payload["snapshot"]
+                excel_model.check(data)
+                current = payload.get("memo")
+                if current is not None and not isinstance(current, str):
+                    raise ValueError("The review must be plain text.")
+                memo = None
+                if current:
+                    memo = {"title": "Claude review from the dashboard", "text": current}
+                elif excel_model.is_apple_demo(data):
+                    memo = excel_model.saved_memo()
+                raw, _ = excel_model.build(data, memo)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                self.send_header("Content-Disposition", f'attachment; filename="{excel_model.filename(data)}"')
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(raw)
+                return
             if self.path == "/market/run":
                 if not SCAN_BUSY.acquire(blocking=False):
                     return self.send(json.dumps({"error": "A scan is already running."}), status=409)
@@ -103,7 +126,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not BUSY.acquire(blocking=False):
                     return self.send(json.dumps({"error": "A review is already running."}), status=409)
                 try:
-                    result = {"memo": notes(research(packet(payload)))}
+                    review = research(packet(payload))
+                    result = {"memo": notes(review), "review": review}
                 finally:
                     BUSY.release()
             elif self.path in ("/case", "/sec"):
