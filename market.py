@@ -44,10 +44,10 @@ def evaluate(row):
             "url": "https://finance.yahoo.com/quote/" + quote(row["symbol"], safe="") + "/"}
 
 
-def scan(provider, pause=time.sleep):
+def scan(provider, pause=time.sleep, exchanges=EXCHANGES):
     quotes = {}
     segments = []
-    for exchange in EXCHANGES:
+    for exchange in exchanges:
         offset, total, error = 0, None, None
         seen = set()
         try:
@@ -87,8 +87,9 @@ def scan(provider, pause=time.sleep):
     matching = [result for row in session_rows if (result := evaluate(row))]
     matching.sort(key=lambda x: (-len(x["signals"]), -(x["relative_volume"] or 0), x["symbol"]))
     return {"scanned_at": datetime.now(timezone.utc).isoformat(), "source": "Yahoo Finance / yfinance",
-            "scope": "Yahoo equity listings on NYSE, Nasdaq and NYSE American",
-            "complete": len(segments) == len(EXCHANGES) and all(not s["error"] for s in segments),
+            "scope": "Yahoo equity listings across the selected US exchange codes",
+            "requested_exchanges": list(exchanges),
+            "complete": len(segments) == len(exchanges) and all(not s["error"] for s in segments),
             "seen": len(quotes), "quote_session": session, "session_count": len(session_rows), "matches": len(matching), "segments": segments, "candidates": matching}
 
 
@@ -97,7 +98,9 @@ def yahoo():
     def page(exchange, offset):
         query = yf.EquityQuery("eq", ["exchange", exchange])
         return yf.screen(query, offset=offset, size=LIMIT, sortField="ticker", sortAsc=True)
-    return scan(page)
+    us_codes = yf.EquityQuery("eq", ["region", "us"]).valid_values["exchange"]["us"]
+    exchanges = [*EXCHANGES, *sorted(set(us_codes) - set(EXCHANGES))]
+    return scan(page, exchanges=exchanges)
 
 
 def filing_snapshot(symbol):
