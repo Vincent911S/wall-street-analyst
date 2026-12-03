@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Daily opportunity screen</title>
+<style>:root{color:#153e34;background:#fafbf6;font:16px/1.5 system-ui}body{max-width:1080px;margin:32px auto;padding:0 24px}h1,h2{font-family:Georgia,serif;font-weight:normal}h1{font-size:clamp(32px,5vw,54px);margin:20px 0 6px}a{color:#165a46}button,select,input{font:inherit;padding:7px 12px;border:1px solid #849b90;border-radius:5px;background:white}button{cursor:pointer}button:disabled{opacity:.6}#refresh{background:#164a3b;color:white}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px;text-align:left;border-bottom:1px solid #d3dfd7}th{background:#e9eee5}summary{cursor:pointer}p{max-width:84ch}.controls{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}</style>
+<a href="/">← Filing dashboard</a><h1>Daily opportunity screen</h1><p>Scan NYSE, Nasdaq and NYSE American equities. Candidates must trade at $5 or more and have at least $5 million in estimated average daily dollar volume.</p>
+<details><summary>How candidates qualify</summary><p><b>Momentum + volume</b> requires a daily gain of at least 2% on at least 1.5× three-month average volume. <b>Lower forward P/E near high</b> requires a positive forward P/E of 20 or less, below positive trailing P/E, and a price within 15% of the 52-week high. Stocks meeting both rules appear first, followed by relative volume.</p></details>
+<div class="controls"><button id="refresh">Run Yahoo scan</button><select aria-label="Filter candidates" id="filter"><option>All signals</option><option>Momentum + volume</option><option>Lower forward P/E near high</option></select></div>
+<p id="status" role="status"></p><p id="coverage"></p><details><summary>Exchange coverage</summary><ul id="segments"></ul></details>
+<div class="scroll"><table><thead><tr><th>Symbol</th><th>Research flag</th><th>Price</th><th>Day</th><th>Rel. vol.</th><th>Quote date</th><th>Research</th></tr></thead><tbody id="rows"></tbody></table></div>
+<script>
+const el=id=>document.getElementById(id);let report;
+function draw(){
+ if(!report)return;el('coverage').textContent=(report.complete?'Complete':'Partial')+' scan · '+report.seen+' unique quotes · '+report.matches+' matches · '+new Date(report.scanned_at).toLocaleString();
+ el('segments').replaceChildren(...report.segments.map(s=>{const li=document.createElement('li');li.textContent=s.exchange+' · '+s.seen+' / '+(s.expected??'unknown')+(s.error?' · '+s.error:'');return li}));
+ const rows=el('rows');rows.replaceChildren();
+ for(const c of report.candidates.filter(c=>el('filter').selectedIndex===0||c.signals.includes(el('filter').value))){
+ const tr=rows.insertRow();const link=document.createElement('a');link.href=c.url;link.textContent=c.symbol;link.target='_blank';tr.insertCell().append(link);
+ for(const v of [c.signals.join(' / '),'$'+c.price.toFixed(2),c.change_pct==null?'—':c.change_pct.toFixed(2)+'%',c.relative_volume==null?'—':c.relative_volume.toFixed(2)+'×',c.quote_time?new Date(c.quote_time*1000).toLocaleDateString('en-US',{timeZone:'America/New_York'}):'—'])tr.insertCell().textContent=v;
+ const a=document.createElement('a');a.href='/?ticker='+encodeURIComponent(c.symbol);a.textContent='Analyze';tr.insertCell().append(a)}
+}
+async function load(fresh){el('refresh').disabled=true;el('status').textContent=fresh?'Scanning exchanges…':'Loading last scan…';
+ try{const r=await fetch(fresh?'/market/run':'/market/latest',fresh?{method:'POST',headers:{'X-Session':'__TOKEN__','Content-Type':'application/json'},body:'{}'}:{});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');if(data.scanned_at){report=data;draw()}el('status').textContent=data.message||(!data.complete?'Some exchange results are unavailable.':'');}
+ catch(e){el('status').textContent=e.message}finally{el('refresh').disabled=false}}
+el('filter').onchange=draw;el('refresh').onclick=()=>load(true);load(false)
+</script></html>

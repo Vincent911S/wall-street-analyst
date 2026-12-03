@@ -1,0 +1,25 @@
+import unittest
+from market import EXCHANGES, evaluate, scan
+
+
+class MarketTests(unittest.TestCase):
+    def setUp(self):
+        self.row = dict(symbol="TEST", currency="USD", regularMarketPrice=10,
+                        regularMarketVolume=2000000, averageDailyVolume3Month=1000000,
+                        regularMarketChangePercent=3, fiftyTwoWeekHigh=11, trailingPE=15, forwardPE=12)
+
+    def test_signal_filters(self):
+        self.assertEqual(len(evaluate(self.row)["signals"]), 2)
+        self.assertIsNone(evaluate(dict(self.row, currency="JPY")))
+        self.assertIsNone(evaluate(dict(self.row, averageDailyVolume3Month=None)))
+
+    def test_duplicate_page_and_partial_coverage(self):
+        result = scan(lambda exchange, offset: {"total": 2, "quotes": [self.row]}, lambda _: None)
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["matches"], 1)
+        self.assertEqual(len(result["segments"]), len(EXCHANGES))
+
+    def test_empty_universe(self):
+        result = scan(lambda e, o: {"total": 0, "quotes": []}, lambda _: None)
+        self.assertTrue(result["complete"])
+        self.assertEqual(result["seen"], 0)

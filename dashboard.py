@@ -12,6 +12,9 @@ from urllib.parse import urlsplit
 
 from analyst import ROOT, from_sec, packet, research
 from screen import classify
+import market
+
+SCAN_BUSY = threading.Lock()
 
 TOKEN = secrets.token_urlsafe(32)
 BUSY = threading.Lock()
@@ -65,7 +68,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
             self.send_error(403)
-        elif self.path == "/":
+        elif self.path == "/market":
+            self.send((ROOT / "market.html").read_text().replace("__TOKEN__", TOKEN), "text/html")
+        elif self.path == "/market/latest":
+            self.send(market.CACHE.read_text() if market.CACHE.exists() else json.dumps({"message": "Run the first Yahoo scan."}))
+        elif urlsplit(self.path).path == "/":
             self.send((ROOT / "dashboard.html").read_text().replace("__TOKEN__", TOKEN), "text/html")
         elif self.path == "/apple":
             self.send(json.dumps({"snapshot": APPLE, "case": case(APPLE)}))
@@ -80,7 +87,19 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 200000:
                 raise ValueError("Choose a snapshot under 200 KB.")
             payload = json.loads(self.rfile.read(length))
-            if self.path == "/memo":
+            if self.path == "/market/run":
+                if not SCAN_BUSY.acquire(blocking=False):
+                    return self.send(json.dumps({"error": "A scan is already running."}), status=409)
+                try:
+                    result = market.yahoo()
+                    if result["seen"] or result["complete"]:
+                        market.save(result)
+                finally:
+                    SCAN_BUSY.release()
+            elif self.path == "/market/company":
+                data = market.filing_snapshot(payload["symbol"])
+                result = {"snapshot": data, "case": case(data)}
+            elif self.path == "/memo":
                 if not BUSY.acquire(blocking=False):
                     return self.send(json.dumps({"error": "A review is already running."}), status=409)
                 try:
@@ -92,7 +111,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = {"snapshot": data, "case": case(data)}
             else:
                 return self.send_error(404)
-        except (ValueError, TypeError, KeyError, AttributeError, OSError, TimeoutExpired) as exc:
+        except (ImportError, RuntimeError, ValueError, TypeError, KeyError, AttributeError, OSError, TimeoutExpired) as exc:
             return self.send(json.dumps({"error": str(exc)}), status=400)
         self.send(json.dumps(result))
 
