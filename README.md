@@ -6,6 +6,10 @@ A filing-driven equity research tool built with Python and Claude Code. Start wi
 
 Revenue grew 6.4% and operating margin expanded 46 basis points. Free cash flow fell $10.04 billion. Of that decline, $6.77 billion came from lower operating cash flow and $3.27 billion from higher capital spending. A research analyst can then examine the operating cash flow reconciliation and tax disclosures to test whether the decline reflects payment timing or a sustained change in cash generation. [Read the financial brief](examples/apple-brief.md) · [Inspect the 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm)
 
+## Find a company to research
+
+Open **Market screen** on the dashboard to screen US equity listings using Yahoo Finance, filter the results, and open a company’s annual statements. You can also enter a Yahoo ticker directly. [Screening rules and installation](MARKET.md).
+
 ## Open the browser dashboard
 
 Run `python3 dashboard.py` from the project folder. The dashboard opens at `http://127.0.0.1:8765/` on your Mac. Explore the bundled Apple case, open a saved JSON snapshot, or load a filing by CIK using the SEC contact setting below. Expand the saved Apple review or run a fresh three-role memo with your signed-in Claude CLI. Press Control-C in the launch terminal to stop the server.
