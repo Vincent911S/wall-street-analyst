@@ -33,13 +33,22 @@ def market_rating(row, as_of):
     if trailing and trailing > 0 and forward and forward > 0:
         growth = trailing / forward - 1
         factors.append((scaled(growth, .30), f"P/E {trailing:.1f}× trailing vs {forward:.1f}× forward implies {growth:+.0%} EPS change."))
-    return rating(factors, "Market screen", as_of,
-                  "Reassess on a trend reversal or a material earnings-estimate revision. A single session can reverse.")
+    call = rating(factors, "Market screen", as_of, "")
+    side = call["position"]
+    reversal = "below" if side == "BUY" else "above"
+    call["risk"] = (f"Recheck if the 50-day average crosses {reversal} the 200-day average "
+                    "or forward earnings estimates change. Remove the call if fewer than two factors agree "
+                    "or strength falls below 45/100.")
+    return call
 
 
 def proposal_rating(data):
     observed = data.get("market_rating")
-    if isinstance(observed, dict) and observed.get("position") in ("BUY", "SELL") and observed.get("evidence"):
+    if (isinstance(observed, dict) and observed.get("position") in ("BUY", "SELL")
+            and isinstance(observed.get("strength"), (float, int)) and 0 <= observed["strength"] <= 100
+            and isinstance(observed.get("evidence"), list) and observed["evidence"]
+            and all(isinstance(reason, str) for reason in observed["evidence"])
+            and all(isinstance(observed.get(key), str) for key in ("as_of", "basis", "risk"))):
         return observed
     old, new = data["years"]
     growth = new["revenue"] / old["revenue"] - 1

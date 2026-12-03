@@ -11,10 +11,13 @@ const el=id=>document.getElementById(id);let report;
 function draw(){
  if(!report)return;el('coverage').textContent=(report.complete?'Complete':'Partial')+' scan · '+report.seen+' unique quotes · '+report.matches+' matches · quote session '+(report.quote_session||'see quote dates')+' · retrieved '+new Date(report.scanned_at).toLocaleString();
  el('segments').replaceChildren(...report.segments.map(s=>{const li=document.createElement('li');li.textContent=s.exchange+' · '+s.seen+' / '+(s.expected??'unknown')+(s.error?' · '+s.error:'');return li}));
- const rows=el('rows');rows.replaceChildren();
+ const rows=el('rows');rows.replaceChildren();let lastKey='',rank=0;
  for(const [index,c] of report.candidates.entries()){
- if(!c.rating||(el('filter').selectedIndex>0 && c.rating.position!==el('filter').value))continue;
- const tr=rows.insertRow();tr.insertCell().textContent=index+1;const link=document.createElement('a');link.href=c.url;link.textContent=c.symbol;link.title=c.name;link.target='_blank';tr.insertCell().append(link);
+ if(!c.rating)continue;
+ const key=c.rating.strength+'/'+c.rating.aligned;
+ if(key!==lastKey){rank=index+1;lastKey=key}
+ if(el('filter').selectedIndex>0 && c.rating.position!==el('filter').value)continue;
+ const tr=rows.insertRow();tr.insertCell().textContent=rank;const link=document.createElement('a');link.href=c.url;link.textContent=c.symbol;link.title=c.name;link.target='_blank';tr.insertCell().append(link);
  for(const v of [c.rating.position,c.rating.strength.toFixed(1)+'/100',c.rating.evidence.join(' '),'$'+c.price.toFixed(2),c.change_pct==null?'—':c.change_pct.toFixed(2)+'%',c.relative_volume==null?'—':c.relative_volume.toFixed(2)+'×',c.trailing_pe==null?'—':c.trailing_pe.toFixed(1)+'×',c.forward_pe==null?'—':c.forward_pe.toFixed(1)+'×',c.quote_time?new Date(c.quote_time*1000).toLocaleDateString('en-US',{timeZone:'America/New_York'}):'—'])tr.insertCell().textContent=v;
  const a=document.createElement('a');a.href='/?ticker='+encodeURIComponent(c.symbol);a.textContent='Analyze';tr.insertCell().append(a)}
 }
