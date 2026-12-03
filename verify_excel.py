@@ -57,7 +57,8 @@ def excel(path, edits, cells):
     for cell, value in edits.items():
         sheet, ref = cell.split("!")
         target = f'range "{ref}" of worksheet "{sheet}" of wb'
-        lines.append(f"clear contents {target}" if value is None else f"set value of {target} to {value!r}")
+        literal = json.dumps(value) if isinstance(value, str) else repr(value)  # AppleScript needs double quotes
+        lines.append(f"clear contents {target}" if value is None else f"set value of {target} to {literal}")
     lines.append("calculate")
     lines.append("set out to {}")
     for cell in cells:
