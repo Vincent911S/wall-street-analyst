@@ -9,7 +9,7 @@
 <script>
 const el=id=>document.getElementById(id);let report;
 function draw(){
- if(!report)return;el('coverage').textContent=(report.complete?'Complete':'Partial')+' scan · '+report.seen+' unique quotes · '+report.matches+' matches · '+new Date(report.scanned_at).toLocaleString();
+ if(!report)return;el('coverage').textContent=(report.complete?'Complete':'Partial')+' scan · '+report.seen+' unique quotes · '+report.matches+' matches · quote session '+(report.quote_session||'see quote dates')+' · retrieved '+new Date(report.scanned_at).toLocaleString();
  el('segments').replaceChildren(...report.segments.map(s=>{const li=document.createElement('li');li.textContent=s.exchange+' · '+s.seen+' / '+(s.expected??'unknown')+(s.error?' · '+s.error:'');return li}));
  const rows=el('rows');rows.replaceChildren();
  for(const c of report.candidates.filter(c=>el('filter').selectedIndex===0||c.signals.includes(el('filter').value))){

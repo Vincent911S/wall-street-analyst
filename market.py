@@ -1,5 +1,7 @@
 """Daily US equity opportunity screen using Yahoo Finance via yfinance."""
 import argparse
+from collections import Counter
+from zoneinfo import ZoneInfo
 import json
 import math
 import os
@@ -75,12 +77,19 @@ def scan(provider, pause=time.sleep):
         segments.append({"exchange": exchange, "expected": total, "seen": len(seen), "error": error})
         if error and ("429" in error or "rate limit" in error.lower() or "too many requests" in error.lower()):
             break
-    matching = [result for row in quotes.values() if (result := evaluate(row))]
+    # The dominant regular-session date avoids ranking halted or stale listings.
+    ny = ZoneInfo("America/New_York")
+    dates = {sym: datetime.fromtimestamp(stamp, ny).date().isoformat()
+             for sym, row in quotes.items() if (stamp := numeric(row.get("regularMarketTime"))) and stamp > 0}
+    counts = Counter(dates.values())
+    session = max(counts, key=lambda day: (counts[day], day)) if counts else None
+    session_rows = [quotes[sym] for sym, day in dates.items() if day == session]
+    matching = [result for row in session_rows if (result := evaluate(row))]
     matching.sort(key=lambda x: (-len(x["signals"]), -(x["relative_volume"] or 0), x["symbol"]))
     return {"scanned_at": datetime.now(timezone.utc).isoformat(), "source": "Yahoo Finance / yfinance",
             "scope": "Yahoo equity listings on NYSE, Nasdaq and NYSE American",
             "complete": len(segments) == len(EXCHANGES) and all(not s["error"] for s in segments),
-            "seen": len(quotes), "matches": len(matching), "segments": segments, "candidates": matching}
+            "seen": len(quotes), "quote_session": session, "session_count": len(session_rows), "matches": len(matching), "segments": segments, "candidates": matching}
 
 
 def yahoo():
@@ -99,10 +108,13 @@ def filing_snapshot(symbol):
     if not isinstance(symbol, str) or not re.fullmatch(r"[A-Za-z0-9.^=-]{1,20}", symbol):
         raise ValueError("Enter a valid Yahoo ticker.")
     ticker = yf.Ticker(symbol.upper())
-    info = ticker.get_info()
+    try:
+        info = ticker.get_info()
+        income, cash = ticker.income_stmt, ticker.cashflow
+    except Exception as exc:
+        raise ValueError(f"Yahoo could not load {symbol.upper()}: {exc}") from exc
     if info.get("financialCurrency") != "USD":
         raise ValueError("The model requires annual financial statements explicitly reported in USD.")
-    income, cash = ticker.income_stmt, ticker.cashflow
     years = []
     for end in sorted(set(income.columns) & set(cash.columns), reverse=True):
         try:

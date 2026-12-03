@@ -4,7 +4,7 @@ from market import EXCHANGES, evaluate, scan
 
 class MarketTests(unittest.TestCase):
     def setUp(self):
-        self.row = dict(symbol="TEST", currency="USD", regularMarketPrice=10,
+        self.row = dict(symbol="TEST", currency="USD", regularMarketTime=1796331600, regularMarketPrice=10,
                         regularMarketVolume=2000000, averageDailyVolume3Month=1000000,
                         regularMarketChangePercent=3, fiftyTwoWeekHigh=11, trailingPE=15, forwardPE=12)
 
