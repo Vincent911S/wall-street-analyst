@@ -30,3 +30,11 @@ class MarketTests(unittest.TestCase):
         self.assertEqual(result["session_count"], 2)
         self.assertEqual(result["matches"], 2)
         self.assertNotIn("STALE", [c["symbol"] for c in result["candidates"]])
+
+    def test_stale_otc_majority_cannot_set_the_market_date(self):
+        rows = [dict(self.row, exchange="NMS")]
+        rows += [dict(self.row, symbol=f"OTC{i}", exchange="PNK", regularMarketTime=1600000000)
+                 for i in range(4)]
+        result = scan(lambda e, o: {"total": len(rows), "quotes": rows}, lambda _: None, ["NMS"])
+        self.assertEqual(result["quote_session"], "2026-12-03")
+        self.assertEqual(result["session_count"], 1)

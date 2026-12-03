@@ -81,7 +81,11 @@ def scan(provider, pause=time.sleep, exchanges=EXCHANGES):
     ny = ZoneInfo("America/New_York")
     dates = {sym: datetime.fromtimestamp(stamp, ny).date().isoformat()
              for sym, row in quotes.items() if (stamp := numeric(row.get("regularMarketTime"))) and stamp > 0}
-    counts = Counter(dates.values())
+    # Thinly traded OTC listings can outnumber active listings and carry older timestamps.
+    # Anchor the comparison to liquid primary-exchange quotes when available.
+    primary = [day for sym, day in dates.items() if quotes[sym].get("exchange") in EXCHANGES
+               and (numeric(quotes[sym].get("regularMarketVolume")) or 0) >= 100000]
+    counts = Counter(primary or dates.values())
     session = max(counts, key=lambda day: (counts[day], day)) if counts else None
     session_rows = [quotes[sym] for sym, day in dates.items() if day == session]
     matching = [result for row in session_rows if (result := evaluate(row))]
