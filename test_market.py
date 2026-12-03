@@ -23,3 +23,10 @@ class MarketTests(unittest.TestCase):
         result = scan(lambda e, o: {"total": 0, "quotes": []}, lambda _: None)
         self.assertTrue(result["complete"])
         self.assertEqual(result["seen"], 0)
+
+    def test_old_quotes_do_not_enter_today_shortlist(self):
+        rows = [self.row, dict(self.row, symbol="SECOND"), dict(self.row, symbol="STALE", regularMarketTime=1600000000)]
+        result = scan(lambda e, o: {"total": 3, "quotes": rows}, lambda _: None, ["NMS"])
+        self.assertEqual(result["session_count"], 2)
+        self.assertEqual(result["matches"], 2)
+        self.assertNotIn("STALE", [c["symbol"] for c in result["candidates"]])
