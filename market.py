@@ -78,7 +78,7 @@ def scan(provider, pause=time.sleep):
     matching = [result for row in quotes.values() if (result := evaluate(row))]
     matching.sort(key=lambda x: (-len(x["signals"]), -(x["relative_volume"] or 0), x["symbol"]))
     return {"scanned_at": datetime.now(timezone.utc).isoformat(), "source": "Yahoo Finance / yfinance",
-            "scope": "NYSE, Nasdaq and NYSE American Yahoo equity listings with last price >= $5",
+            "scope": "Yahoo equity listings on NYSE, Nasdaq and NYSE American",
             "complete": len(segments) == len(EXCHANGES) and all(not s["error"] for s in segments),
             "seen": len(quotes), "matches": len(matching), "segments": segments, "candidates": matching}
 
@@ -86,8 +86,7 @@ def scan(provider, pause=time.sleep):
 def yahoo():
     import yfinance as yf
     def page(exchange, offset):
-        query = yf.EquityQuery("and", [yf.EquityQuery("eq", ["exchange", exchange]),
-                                       yf.EquityQuery("gte", ["intradayprice", 5])])
+        query = yf.EquityQuery("eq", ["exchange", exchange])
         return yf.screen(query, offset=offset, size=LIMIT, sortField="ticker", sortAsc=True)
     return scan(page)
 
