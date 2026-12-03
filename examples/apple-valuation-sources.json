@@ -9,5 +9,6 @@
   "fy2025_reported_diluted_eps": 7.46,
   "quote_date": "2025-10-31",
   "unadjusted_close_usd": 270.37,
-  "quote_source": "https://chartexchange.com/symbol/nasdaq-aapl/historical"
+  "quote_source": "https://chartexchange.com/symbol/nasdaq-aapl/historical",
+  "quote_confirmation_source": "https://ca.finance.yahoo.com/quote/AAPL/history/"
 }
