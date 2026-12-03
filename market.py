@@ -147,7 +147,10 @@ def filing_snapshot(symbol):
     def line(key):
         if key not in income.index:
             return None
-        return numeric(float(income.at[key, latest]))
+        try:
+            return numeric(float(income.at[key, latest]))
+        except (TypeError, ValueError):
+            return None
     pretax, tax, shares = line("Pretax Income"), line("Tax Provision"), line("Diluted Average Shares")
     data["market_inputs"] = {"ticker": symbol.upper(), "annual_end": years[0]["end"],
         "quote_usd": price if info.get("currency") == "USD" and stamp else None,
